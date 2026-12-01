@@ -1,0 +1,17 @@
+{
+  "name": "podcaster-primer",
+  "private": true,
+  "description": "Panda's guided solo-podcast workbook, built to PDF with Takumi",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "html": "python3 src/build_html.py",
+    "pdf": "takumi pdf build/workbook.html --deny-warnings --outline --title \"Panda’s Guided Podcast Course\" -o build/podcaster-primer.pdf",
+    "build": "npm run html && npm run pdf",
+    "check": "python3 tools/check_pdf.py build/podcaster-primer.pdf"
+  },
+  "dependencies": {
+    "@takumi-rs/cli": "0.3.1"
+  }
+}

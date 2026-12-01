@@ -1,0 +1,74 @@
+name: build-release
+
+# Runs only on pushes to main. It never pushes commits and creates tags only with the
+# default GITHUB_TOKEN, whose events do not start new workflow runs, so there is no release loop.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-release-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install poppler (PDF checks)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
+          pdfinfo -v
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - name: Name the artifact after the commit
+        run: |
+          short="${GITHUB_SHA::12}"
+          mkdir -p dist
+          cp build/podcaster-primer.pdf "dist/podcaster-primer-${short}.pdf"
+          (cd dist && sha256sum "podcaster-primer-${short}.pdf" | tee SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: workbook-pdf
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: workbook-pdf
+          path: dist
+      - name: Publish release for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          short="${GITHUB_SHA::12}"
+          tag="build-${short}"
+          pdf="dist/podcaster-primer-${short}.pdf"
+          (cd dist && sha256sum -c SHA256SUMS)
+          notes="Workbook PDF built from ${GITHUB_SERVER_URL}/${REPO}/commit/${GITHUB_SHA}
+          Workflow run: ${GITHUB_SERVER_URL}/${REPO}/actions/runs/${GITHUB_RUN_ID}
+          SHA-256: $(cut -d' ' -f1 dist/SHA256SUMS)"
+          if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
+            # Re-run of the same commit: replace the assets, keep the release.
+            gh release upload "$tag" "$pdf" dist/SHA256SUMS --clobber --repo "$REPO"
+          else
+            gh release create "$tag" "$pdf" dist/SHA256SUMS \
+              --repo "$REPO" --target "$GITHUB_SHA" \
+              --title "Workbook ${short}" --notes "$notes" --latest
+          fi

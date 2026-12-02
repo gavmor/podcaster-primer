@@ -8,31 +8,188 @@ pages=[]
 def box(title,body,color='#087d79'):
  return f'<div class="box" style="border-color:{color}"><h3>{title}</h3><p>{body}</p></div>'
 def lines(n=3): return '<div class="lines">'+'<div></div>'*n+'</div>'
+PRACTICE_NOTE='Checklists are for practice and reflection, not a script to follow during every episode. Discovering a thought while you are talking counts.'
+def note(text=PRACTICE_NOTE):
+ """Small reminder strip, kept out of the bordered boxes. Defaults to the practice-not-a-script note."""
+ return f'<div class="note">{text}</div>'
+def _ck(body,n=''):
+ """One checkbox row: a print-drawn empty square (no font glyph, no form input) beside its text."""
+ return f'<div class="ck"><span class="cb"></span><div>{n}{body}</div></div>'
+def _yn(q): return f'<div class="yn"><div class="q">{q}</div>{_ck("Yes")}{_ck("No")}</div>'
+def lesson(title,goal,example,steps,listen,retry,color='#087d79'):
+ """One print-ready lesson block: Goal / Example / Try it / Listen back / Retry.
+
+ title   heading of the block, e.g. 'PRACTICE / Finish a thought'
+ goal    one plain sentence saying what the reader will be able to do
+ example list of (label, text) pairs for the worked example, e.g. [('Thought','…'),('Landing','…')]
+ steps   list of strings; each becomes a numbered checkbox step she can finish
+ listen  list of strings; each becomes a question with Yes and No checkboxes
+ retry   one sentence: a different prompt, or an invitation to send the recording for feedback
+ color   border colour, same palette as box()
+
+ Text arguments are raw HTML, like box(), so <b>/<i>/<a> are allowed; an empty
+ list or string omits that section. The block avoids splitting across pages and
+ draws its own checkboxes so they print.
+ """
+ out=[f'<div class="lesson" style="border-color:{color}"><h3>{title}</h3>']
+ for label,html in (
+  ('GOAL',f'<p>{goal}</p>' if goal else ''),
+  ('EXAMPLE','<div class="eg">'+''.join(f'<div><b>{lab}:</b> {txt}</div>' for lab,txt in example)+'</div>' if example else ''),
+  ('TRY IT',''.join(_ck(s,f'<b>{i}.</b> ') for i,s in enumerate(steps,1))),
+  ('LISTEN BACK',''.join(_yn(q) for q in listen)),
+  ('RETRY',f'<p>{retry}</p>' if retry else '')):
+  if html: out.append(f'<div class="lh">{label}</div>'+html)
+ return ''.join(out)+'</div>'
+def words(items):
+ """Glossary list: each item is (term, one plain sentence, example). Terms are defined in the order given."""
+ return ''.join(f'<div class="wd"><b>{t}</b> {d} <i>Example:</i> {e}</div>' for t,d,e in items)
 def page(k,title,subtitle,body,c='#087d79'):
- pages.append(f'<section><div class="bar" style="background:{c}"></div><div class="eyebrow">{k}</div><h1>{title}</h1><div class="sub">{subtitle}</div>{body}<div class="folio">PANDA / A LITTLE ROOM TO THINK ALOUD &nbsp; • &nbsp; {len(pages)+1:02}</div></section>')
-page('A PRIVATE GUIDED COURSE','A little room to think aloud','Five topics • many possible routes • one curious listener',box('A course, not a performance test','Learn a small speaking move, try it in more than one way, listen for evidence, and choose a retry. The goal is to explore a thought aloud, not sound polished or follow a formula.')+'<div class="row">'+box('Your choices','Pause, change a prompt, use a fictional example, keep notes, or return another day. There is no required duration and no penalty for a retry.',colors[1])+box('Your recordings','Keep, delete, or share only by choice. A trusted listener may help; no one needs access to your recordings.',colors[2])+'</div><h3>I want this practice to feel like:</h3>'+lines(4))
-page('START HERE','Two maps, one practice','A pattern is a useful invitation when a familiar tension appears.',box('The podcast map','<b>Show → episode → section → thought → spoken move.</b> A show gathers episodes; an episode explores a question; a section holds a part of it; a thought develops an idea; a move helps a listener follow that thought.')+box('The learning map','<b>Course → module → lesson → exercise → feedback → retry.</b> Five topic modules each contain a lesson with several exercises. Listen to an actual take for evidence, choose one small change, then try again if useful.',colors[2])+box('How the maps meet','An exercise practices a spoken move inside a thought; a sequence of thoughts can become a section or episode. For example, a remembered detail (MOMENT) may lead to a question (FIND A THREAD).',colors[1])+ '<h3>My show might be a place for:</h3>'+lines(3))
-page('THE METHOD','A flexible learning loop','Read → try → get feedback → retry → independent',box('Read & try','Read the lesson’s objective and illustrative example. Try both exercises; record privately if you can. Use as many notes as you need. No example is a report of your performance.')+box('Get feedback & retry','Listen to a specific passage or ask a trusted listener. Name what is actually audible, its effect, and one experiment. Retry only that passage or take the whole idea again.',colors[1])+box('Independent','Each lesson closes with a fresh prompt and fewer suggested supports. The separate final assessment uses a new question, without looking at the lessons if you choose. Notes and pauses remain valid.',colors[2])+box('Before anything is released','Speak first; research afterward if you wish. Separate experience from factual explanation. Check outside claims in credible primary or expert sources, note uncertainty, and correct, remove, or rerecord questionable claims. Never publish by obligation.',colors[3]))
-patterns=[('FIND A THREAD','A question feels too broad; many directions compete.','Choose one detail or question worth following.','“The part that stays with me is the sudden silence.”','MOMENT → STAY WITH IT'),('STAY WITH IT','A detail appears, but the thought moves on too quickly.','Ask what the detail brings up, changes, or makes you wonder.','“That silence makes me notice how much I expected the chorus.”','FIND A THREAD → NAME THE TURN'),('NAME THE TURN','Your thought shifts, but the listener may miss the change.','Mark a contrast or new perspective; a pause can be enough.','“Then again, maybe I was reacting to the memory, not just the song.”','STAY WITH IT → FIND A LANDING'),('FIND A LANDING','A thought needs somewhere to rest without a final verdict.','Offer a provisional takeaway, question, or image that feels complete.','“For now, I think the anticipation matters to me.”','NAME THE TURN → OPEN DOOR'),('OPEN DOOR','You want to invite someone into a question, or leave room at the end.','Offer an honest question, observation, or possibility.','“What is it about that moment that catches me?”','MOMENT ↔ FIND A THREAD'),('MOMENT','An idea is abstract and hard to picture.','Offer one particular scene, action, or sensory detail.','“The music stopped, and the room went still.”','OPEN DOOR → FIND A THREAD')]
-for j in range(2):
- b=''
- for name,sit,tryit,ex,link in patterns[j*3:j*3+3]:
-  b+=box(name,f'<b>Situation / tension:</b> {sit}<br><b>Try:</b> {tryit}<br><b>Illustration:</b> {ex}<br><b>Cue links:</b> {link}',colors[(j*3+len(b))%6])
- page('FIELD GUIDE / PATTERN CARDS',f'Six moves, many routes  /  {j+1}','Original workshop adaptations, not Alexander’s named patterns.',b,colors[j+2])
-lessons=[
-('Why do songs give us chills?','OPEN DOOR + FIND A THREAD','Invite a listener into a real question, then select one detail to explore.','“There is a pause before the chorus that always catches me. I wonder why anticipation feels so physical.” The example opens a question, then picks a detail; it makes no scientific claim.','Choose a real or imagined listening moment. Record two openings: one starts with a question; one starts with a sensory detail.','Choose one opening and follow one detail: what does it remind you of or make you wonder? Speak a little further.','Which exact words make the question clear? Where does a particular detail appear? Quote one phrase and identify one place you want more context.','Try that place again: add one detail or replace a broad opening with a question.','Use a different song or imagined sound. Record a fresh opening and follow one detail without reading the example.','Four cues: sound / moment / feeling / question.'),
-('Does creativity need rules?','MOMENT + NAME THE TURN','Make an abstract question concrete and explore a contrasting possibility.','“I tried drawing with only one color. At first it felt limiting; then I noticed more shapes. Another day I might want more freedom.” This invented scene shows a turn, not a universal rule.','Choose an activity and a rule, real or imaginary. Describe the setting, action, and what happened.','Speak about what the rule made possible; then explore what it may have restricted. Mark the shift in your own words.','What exact detail could a listener picture? Where can you hear the shift? If neither is clear, pick one place to add a concrete action.','Retell the same moment with one sharper detail or a more explicit contrast.','Choose a different creative limit and explore both possibilities without reading the example.','Three cues: activity / moment / other side.'),
-('Why remember some moments and forget others?','FIND A THREAD + STAY WITH IT','Develop one remembered detail into a connected thought while distinguishing memory from inference.','“I remember the rain on the window, but not the conversation. That contrast makes me wonder what held my attention.” This illustration is not evidence of a memory mechanism.','Pick a safe or imagined memory. Name one detail and two things it brings to mind.','Record a thought that follows one association; distinguish “I remember” from “I wonder” or “I infer.”','Where did one detail lead to another thought? Quote it. Is an inference presented as certainty? Identify a specific phrase to qualify if needed.','Retry that passage, following one association or making the uncertainty audible.','Use a different safe memory and speak from the detail toward a question, with the workbook closed if comfortable.','Two cues: detail / question.'),
-('Can a place change who we are?','NAME THE TURN + STAY WITH IT','Trace a thought about a place and acknowledge another possible influence.','“I felt braver in that library. But I was also meeting new people, so the place may be only part of the story.” This is an invented example, not proof of cause.','Describe a safe real or imagined place through one specific detail, and what you associate with it.','Explore how the place may have mattered, then name another possible influence or a different interpretation.','Which phrase marks the turn? Can you hear a distinction between your experience and a cause you cannot establish? Name the precise point.','Retry the turn with a contrast or clearer uncertainty; keep the first version if you prefer.','Speak about another place and an alternative interpretation without reading the lesson.','One cue: place; set it aside if comfortable.'),
-('Is confidence something we have or practice?','FIND A LANDING + OPEN DOOR','Explore a question and finish with a provisional thought or honest open question.','“I felt more able after trying again. For now I think practice can make room for confidence, though I still wonder what else matters.” This is illustrative, not a conclusion about everyone.','Describe a safe real or hypothetical moment involving confidence; consider what happened and what you think it means.','Explore a different possibility, then try two endings: a provisional thought and an open question.','Which exact words complete a thought? What uncertainty or alternative is audible? Choose an ending that feels honest, not forced.','Retry the ending or the thought before it. Let a pause stand if it helps.','Record a fresh response to the topic. For an optional challenge, put notes away and speak without a script; notes are equally welcome.','No cues as an option; use notes whenever useful.')]
-for i,(title,focus,obj,example,e1,e2,feedback,retry,independent,support) in enumerate(lessons):
+ pages.append(f'<section><div class="bar" style="background:{c}"></div><div class="eyebrow">{k}</div><h1>{title}</h1><div class="sub">{subtitle}</div>{body}<div class="folio">PANDA / SPEAKING PRACTICE FOR YOUR PODCAST &nbsp; • &nbsp; {len(pages)+1:02}</div></section>')
+
+# 1. Cover. Uses no workbook term: every term is defined on the next two pages.
+page('A PRIVATE GUIDED COURSE','Speaking practice for your podcast','Five topics • short exercises • listen to yourself, then try again',
+ box('What you will do','You will talk about an idea for a few minutes. You will record yourself. You will play the recording and check it with yes or no questions. Then you will try again. This is practice. It is not a test.')
+ +box('Your goal','To make a solo podcast where you speak in a natural way. Later, you will do it without a full script.',colors[3])
+ +'<div class="row">'+box('Your choices','You can pause, choose another question, use an imagined example, take notes, or stop and return another day. A second try never has a penalty.',colors[1])
+ +box('Your recordings','You decide to keep, delete, or share a recording. A person you trust may help you listen. Nobody needs your recordings.',colors[2])+'</div>'
+ +'<h3>Before you start, write three topics you could talk about for two minutes:</h3>'+lines(3))
+
+# 2. Words, in the order each is needed. Each definition uses only words defined above it.
+page('START HERE','Words used in this workbook','Read this page first. Each word has one short meaning and one example.',
+ '<div class="wlist">'+words([
+ ('Recording','is the sound file you make with your phone.','a two-minute voice note.'),
+ ('Listener','is a person who hears your recording; it can be you, later.','You play your recording tomorrow.'),
+ ('Thought','is one idea that you say from start to end.','“I like rainy days because the street is quiet.”'),
+ ('Detail','is one small, exact thing, such as a sound, a place, or an action.','“The singer’s voice gets very quiet.”'),
+ ('Move','is one small thing you do with your voice to help the listener follow your thought.','Asking a question is a move.'),
+ ('Thread','is one detail or question that you choose to follow.','“I will follow the quiet voice.”'),
+ ('Landing','is the sentence where you finish a thought.','“I think the quiet part makes me pay closer attention.”'),
+ ('Turn','is the place where your idea changes direction.','“But maybe I like this song because of a memory.”'),
+ ('Opening','is your first sentence or two.','“Why does the quiet part make my skin feel cold?”'),
+ ('Prompt','is a question or task that tells you what to talk about.','“Talk about a song you like.”'),
+ ('Retry','means to record again with one change.','Record the same song again and add one detail.'),
+ ])+'</div>')
+
+# 3. The six moves. Every move is defined here before any lesson uses it.
+page('START HERE','Six moves for your voice','A move is one small thing you do with your voice. You will practice these six moves in the lessons.',
+ box('MOMENT','MOMENT means you describe one small scene that a listener can picture. <i>Example:</i> “The music stopped, and the room went still.”')
+ +box('FIND A THREAD','FIND A THREAD means you choose one detail or question to follow. <i>Example:</i> “The part I want to follow is the sudden silence.”',colors[1])
+ +box('STAY WITH IT','STAY WITH IT means you say two or more sentences about the same detail before you move on. <i>Example:</i> “That silence reminds me of waiting. I wonder why waiting feels so strong.”',colors[2])
+ +box('NAME THE TURN','NAME THE TURN means you say a signal word, such as “but” or “then again”, when your idea changes direction. <i>Example:</i> “Then again, maybe I was reacting to the memory, not the song.”',colors[3])
+ +box('FIND A LANDING','FIND A LANDING means you finish a thought with a sentence such as “I think…” or “For now, I think…”. <i>Example:</i> “For now, I think the waiting matters to me.”',colors[4])
+ +box('OPEN DOOR','OPEN DOOR means you end with a real question that you cannot answer yet. <i>Example:</i> “What is it about that moment that makes me stop and listen?”',colors[5]),colors[2])
+
+# 4. The method. Must keep the SPEAK_FIRST sentence (tools/check_pdf.py).
+page('THE METHOD','How each exercise works','Every exercise has five parts, always in this order.',
+ box('The five parts','<b>Goal</b> says what you will do.<br><b>Example</b> is a made-up example. Its parts have names. It is not a fact.<br><b>Try it</b> has steps. Record yourself. Tick each box when you finish a step.<br><b>Listen back</b> has questions. Play your recording and tick Yes or No.<br><b>Retry</b> gives you a different prompt. Or you can send the recording to a person you trust and ask for specific comments.')
+ +box('Rules for Listen back','Play the recording before you answer. If you do not play it, leave the boxes empty. Listen for words and ideas only. Do not judge your accent, speed, pitch, or fluency. A No answer is not a failure. It shows what to try next.',colors[1])
+ +box('Speak first, then research','Speak first; research afterward if you wish. Say your own ideas before you look anything up. Look up facts only after you record. The checklist “Before you publish” is near the end of this workbook.',colors[3])
+ +note()
+ +box('You can always','Use notes. Pause. Start again. Choose an imagined example. Use fewer notes next time, or none, when you want to.',colors[2]),colors[1])
+
+# 5-14. Five topics x two exercises. Each exercise is a full Goal / Example / Try it / Listen back / Retry block.
+SOUNDS='Did the words sound like me?'
+modules=[
+('Why do songs give us chills?','OPEN DOOR and FIND A THREAD',[
+ dict(sub='Exercise A: open with a question (OPEN DOOR)',title='EXERCISE A / Open with a question',
+  goal='Start your recording with a real question, so the listener knows what you will talk about.',
+  example=[('Opening question','“Why does the quiet part before the last chorus give me goosebumps?”'),('Detail','“The singer’s voice gets very soft, and the drums stop.”')],
+  steps=['Choose one song, or imagine one.','Start recording.','In your first sentence, ask one question about the song. Start with “Why”, “How”, or “What”.','Say one detail that you hear in the song.','Stop recording.'],
+  listen=['Can I point to the question in my first sentence?','Can I point to one detail from the song?',SOUNDS],
+  retry='Record again with a different song. Or send the recording and ask: “Where is my question?”'),
+ dict(sub='Exercise B: follow one detail (FIND A THREAD)',title='EXERCISE B / Follow one detail',
+  goal='Choose one detail and say more about it before you change topic.',
+  example=[('Detail','“The pause before the chorus.”'),('It reminds me of','“It reminds me of waiting at a door for a friend.”'),('I wonder','“I wonder why waiting feels so strong in my body.”')],
+  steps=['Choose a song moment, real or imagined.','Start recording.','Say one detail from that moment.','Say “It reminds me of…” and finish the sentence.','Say “I wonder…” and finish the sentence.','Stop recording.'],
+  listen=['Can I point to the detail I chose?','Can I point to the sentence that starts “It reminds me of”?','Did I say at least two sentences about the same detail?',SOUNDS],
+  retry='Choose a different detail from the same song and record again. Or send the recording and ask: “Which detail was clear?”')]),
+('Does creativity need rules?','MOMENT and NAME THE TURN',[
+ dict(sub='Exercise A: tell one small scene (MOMENT)',title='EXERCISE A / Tell one small scene',
+  goal='Describe one scene so that a listener can picture it.',
+  example=[('Where','“I am at my kitchen table with paper and a blue pencil.”'),('Action','“I press the blue pencil hard on the paper.”'),('What happened','“At first the picture looks empty.”')],
+  steps=['Choose an activity, such as drawing, cooking, or writing.','Choose one rule for it, such as “only one color” or “only five minutes”. The rule can be imagined.','Start recording.','Say where you are.','Say one thing you do with your hands.','Say what happened.','Stop recording.'],
+  listen=['Can I point to the words that say where I am?','Can I point to a sentence that says what I do?',SOUNDS],
+  retry='Record the same scene again and add one thing you can see, hear, or touch.'),
+ dict(sub='Exercise B: say where your idea changes (NAME THE TURN)',title='EXERCISE B / Say where your idea changes',
+  goal='Tell the listener when your idea changes direction.',
+  example=[('First idea','“The one-color rule made drawing hard.”'),('Turn','“But then I noticed more shapes.”'),('New idea','“Maybe a rule gives me a clear place to start.”')],
+  steps=['Start recording.','Say one thing that a rule made hard.','Say a signal word: “but”, “then again”, or “on the other hand”.','Say one thing the same rule made easier.','Stop recording.'],
+  listen=['Can I point to the signal word?','Does the sentence after the signal word say something different from the sentence before it?',SOUNDS],
+  retry='Record again with a different activity and a different rule.')]),
+('Why remember some moments and forget others?','FIND A THREAD and STAY WITH IT',[
+ dict(sub='Exercise A: pick one detail from a memory (FIND A THREAD)',title='EXERCISE A / Pick one detail from a memory',
+  goal='Choose one detail from a memory and say clearly what it is.',
+  example=[('Memory','“A rainy afternoon at home.”'),('Remember','“I remember the rain on the window.”'),('Forgot','“I do not remember what we talked about.”')],
+  steps=['Choose a safe memory, real or imagined.','Write one detail from it on a note, in three words or fewer.','Start recording.','Say “I remember…” and name the detail.','Say “I do not remember…” and name one thing you forgot.','Stop recording.'],
+  listen=['Can I point to the sentence that starts “I remember”?','Can I point to the sentence that starts “I do not remember”?',SOUNDS],
+  retry='Record again with a different memory.'),
+ dict(sub='Exercise B: say more about one detail (STAY WITH IT)',title='EXERCISE B / Say more about one detail',
+  goal='Say two or more sentences about one detail before you move on.',
+  example=[('Detail','“The rain on the window.”'),('Sentence 1','“It reminds me of waiting for someone.”'),('Sentence 2 (a guess)','“Maybe I remember it because I was waiting for good news.”'),('Sentence 3','“I wonder why the rain stayed in my mind, and not the words.”')],
+  steps=['Start recording.','Say one detail from a memory.','Say “It reminds me of…” and finish the sentence.','Say “Maybe…” and guess why you remember this detail.','Say “I wonder…” and finish the sentence.','Stop recording.'],
+  listen=['Did I say at least two sentences about the same detail?','Can I point to the sentence where I make a guess with “maybe”?',SOUNDS],
+  retry='Record again with a different memory and a different detail. Or send the recording and ask: “Which sentence is a guess?”')]),
+('Can a place change who we are?','NAME THE TURN and STAY WITH IT',[
+ dict(sub='Exercise A: say more about a place (STAY WITH IT)',title='EXERCISE A / Say more about a place',
+  goal='Describe a place with one detail and say what you feel there.',
+  example=[('Place','“The library near my home.”'),('Detail','“The room is quiet and smells like paper.”'),('Feeling','“When I am there, I feel calm.”'),('Idea','“I think I feel braver in that place.”')],
+  steps=['Choose a place, real or imagined.','Start recording.','Say the name of the place.','Say one detail that you see, hear, or smell there.','Say “When I am there, I feel…” and finish the sentence.','Say “I think…” about how the place may change you.','Stop recording.'],
+  listen=['Can I point to the detail of the place?','Can I point to the sentence about my feeling?',SOUNDS],
+  retry='Record again with a different place.'),
+ dict(sub='Exercise B: name the turn to another reason (NAME THE TURN)',title='EXERCISE B / Name the turn to another reason',
+  goal='Tell the listener that something else may also matter, and say where your idea changes.',
+  example=[('First idea','“I felt braver in that library.”'),('Turn','“But I was also meeting new people.”'),('New idea','“So maybe the place is only one reason.”')],
+  steps=['Start recording.','Say one way that a place may have changed you.','Say “But…” or “Then again…”.','Say one other reason that may matter.','Say “So maybe…” and finish the sentence.','Stop recording.'],
+  listen=['Can I point to the signal word?','Does the sentence after the signal word give a different reason?','Did I say “maybe” or “I think” where I am not sure?',SOUNDS],
+  retry='Record again with a different place and a different second reason.')]),
+('Is confidence something we have or practice?','FIND A LANDING and OPEN DOOR',[
+ dict(sub='Exercise A: finish a thought (FIND A LANDING)',title='PRACTICE / Finish a thought',
+  goal='Make it clear to a listener where one thought ends before you move to another.',
+  example=[('Thought','“This song gives me chills when the singer’s voice gets quieter.”'),('Landing','“I think the quiet part makes me pay closer attention.”'),('Next thought','“That makes me wonder whether waiting for something matters too.”')],
+  steps=['Choose a moment when you tried something again, or a song moment that you like. Say which one.','Describe that one moment in one or two sentences.','Say what you notice or feel.','Add one sentence that finishes the thought. Start with “I think…” or “I’m wondering…”.','Pause for two seconds. Then start a new thought, or stop.'],
+  listen=['Can I point to the sentence where I finished the thought?','If my idea changed direction, did I say a signal word first?',SOUNDS],
+  retry='Record again with a different moment. Or send the recording and ask: “Where did my thought end?”'),
+ dict(sub='Exercise B: end with an open question (OPEN DOOR)',title='EXERCISE B / End with an open question',
+  goal='End with a real question, so the listener can think about it too.',
+  example=[('Thought','“I felt more able after I tried again.”'),('Landing','“For now, I think practice helps.”'),('Open question','“I still wonder what else matters.”')],
+  steps=['Start recording.','Say what happened when you tried something again.','Say a landing that starts with “For now, I think…”.','Say a question that you cannot answer yet. Start with “I wonder…” or “What else…”.','Pause for two seconds.','Stop recording.'],
+  listen=['Can I point to my landing sentence?','Can I point to my question?','Is my question something I really do not know yet?',SOUNDS],
+  retry='Record again with a new topic. Try it with no notes if you want. Notes are always fine. Or send the recording and ask: “Is my question clear?”')])]
+for i,(topic,moves,exs) in enumerate(modules):
  c=colors[i]
- page(f'MODULE {i+1:02} / LESSON',title,focus,box('01 / READ — skill objective',obj,c)+box('02 / ILLUSTRATIVE EXAMPLE — not Panda’s performance',example,colors[(i+2)%6])+'<div class="row">'+box('03 / TRY — exercise A',e1,c)+box('04 / TRY — exercise B',e2,colors[(i+1)%6])+'</div><h3>Notes or a phrase to keep:</h3>'+lines(10),c)
- page(f'MODULE {i+1:02} / LISTEN & EXPERIMENT','Make the next take yours',title,'<div class="row">'+box('05 / GET FEEDBACK — evidence first',feedback,c)+box('06 / RETRY — one change',retry,colors[(i+1)%6])+'</div>'+box('07 / INDEPENDENT — a fresh attempt',independent,colors[(i+2)%6])+box('SUPPORT / your choice',support+' Pauses, more notes, and another attempt are always allowed.',c)+'<h3>Actual phrase I heard / next experiment:</h3>'+lines(10),c)
-page('INDEPENDENT FINAL ASSESSMENT','A fresh question, your way','This is an observation of one recording, not a judgment of your voice or worth.',box('Make an independent take','Choose a new question: “Can a small habit change a day?” Or choose another personally interesting question not used in the lessons. Record a fresh response. For an unscripted challenge, close the workbook and set notes aside; notes, pauses, and restarting are welcome.')+box('Listen before deciding','After recording, listen to the actual take (or invite a trusted listener with consent). Point to exact words or timestamps. If you do not listen, leave the assessment blank; do not guess. No transcript or sharing is required.',colors[1])+box('Choose a next step','Keep one audible strength and select one specific experiment. Retry later if useful. Delete or keep the recording as you wish; this course cannot guarantee mastery.',colors[2])+'<h3>Question / recording date or label:</h3>'+lines(2))
-page('OPTIONAL ASSESSMENT TABLE','Listen for evidence, not perfection','Use only the independent recording. A score is optional; “not observed” is not failure.','<table><tr><th>What to notice</th><th>0 / not yet audible</th><th>1 / partly audible</th><th>2 / clear in this take</th></tr><tr><td>Question or thread</td><td>No identifiable question or focus</td><td>A focus is suggested but hard to follow</td><td>A question or focus is identifiable</td></tr><tr><td>Development</td><td>No detail or connected thought</td><td>A detail or thought appears but connection is unclear</td><td>A detail leads to a connected thought</td></tr><tr><td>Landing or openness</td><td>No discernible resting point or question</td><td>An ending appears but its meaning is unclear</td><td>A thought rests or an honest question remains</td></tr></table><p>Do not rate accent, pacing, pitch, fluency, personality, or production quality. A different topic or day can change a take; the table is not a validated test.</p><h3>Evidence (words or timestamp) / one experiment:</h3>'+lines(5),colors[3])
-page('SOURCES & RECOMMENDED LINKS','Follow the ideas further','Sources inform the design; they do not validate this exact course.',box('Pattern language','Alexander, Ishikawa, Silverstein et al., <i>A Pattern Language</i> (1977). Architecture patterns link across scales. Our six speaking patterns and teaching maps are adaptations, not his named patterns. Helpful analysis: <a href="https://doi.org/10.1186/s40410-017-0073-1">doi.org/10.1186/s40410-017-0073-1</a>.')+box('Learning & feedback','Agarwal, Nunes & Blunt (2021), systematic review of classroom retrieval practice: <a href="https://doi.org/10.1007/s10648-021-09595-9">doi.org/10.1007/s10648-021-09595-9</a>. Practice and feedback inform the loop; recall studies do not establish this speaking course’s effectiveness.',colors[2])+box('Practical podcast outlines','Substack: <a href="https://substack.com/how-to-start-a-podcast/podcast-script">podcast script templates</a>. PodRewind: <a href="https://podrewind.com/blog/solo-podcast-script-templates">solo podcast templates</a>. Both offer practitioner advice, not evidence that a script or outline is always better.',colors[1])+box('Earlier workbook source','Ernest Adams, <i>Fundamentals of Game Design</i>, 3rd ed., chapter 16: tutorial-level design. The earlier workbook also cited Regina Larko’s <a href="https://www.hashtagimpact.com/wp-content/uploads/2019/10/Template-Solo-Podcast-Outline-and-Script-.pdf">solo outline template</a>. These are design examples, not podcast-learning trials.',colors[3]),colors[1])
-css='''@page{size:letter;margin:.48in .55in}*{box-sizing:border-box}body{font-family:Geist,sans-serif;color:#19283a;font-size:16px;line-height:1.36;margin:0}section{break-after:page}section:last-child{break-after:auto}.bar{height:5px;margin-bottom:10px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.5px}h1{font-size:28px;line-height:1.12;margin:5px 0 5px}h3{font-size:15px;line-height:1.2;margin:0 0 5px}.sub{color:#44566a;margin-bottom:12px}.box{border:2px solid;border-radius:15px;padding:10px 12px;margin:8px 0;background:white}p{margin:0}.row{display:flex;gap:10px}.row>.box{flex:1}.lines div{height:29px;border-bottom:1px solid #91a0aa}.folio{font-size:11px;color:#536477;margin-top:12px}table{width:100%;border-collapse:collapse;margin:15px 0;font-size:14px}td,th{border:1px solid #879aa4;padding:7px;vertical-align:top;text-align:left}th{background:#eef7f5}a{color:#155d83}'''
+ for j,e in enumerate(exs):
+  ec=colors[(i+j)%6]
+  page(f'MODULE {i+1:02} / LESSON / EXERCISE A' if j==0 else f'MODULE {i+1:02} / EXERCISE B',topic,f'Moves in this lesson: {moves}. {e["sub"]}',
+   lesson(e['title'],e['goal'],e['example'],e['steps'],e['listen'],e['retry'],ec)+'<h3>Notes or a phrase I want to keep:</h3>'+lines(2),ec)
+
+# 15. Final recording.
+page('FINAL RECORDING','A new question, in your own words','You have practiced each move. Now use them on a question that is new to you.',
+ lesson('FINAL / Speak on a new question','Speak about a new question and use your own words.',
+  [('Opening question','“Does music help me study?”'),('Detail','“Last night, quiet piano made my room feel calm.”'),('Turn','“But the same music made me sleepy.”'),('Landing','“For now, I think quiet music helps me start, but not keep going.”')],
+  ['Choose this question: “Can a small habit change a day?” Or write your own question.','Put the workbook away. Notes are fine if you want them.','Start recording.','Open with your question, then say one detail.','Say a turn, then a landing. Stop recording.'],
+  ['Can I point to my question?','Can I point to a detail?','Can I point to the signal word of a turn?','Can I point to the sentence where I finished a thought?',SOUNDS],
+  'Choose one question above that you answered No. Record only that part again. Or send the recording and ask for specific comments.',colors[1])
+ +'<h3>Question I chose / recording label:</h3>'+lines(2),colors[1])
+
+# 16. Optional table: yes/no evidence only; no scores; no rating of voice.
+page('OPTIONAL ASSESSMENT TABLE','Look for words you can point to','Use only the final recording. Write the exact words or the time. A blank is fine.',
+ '<table><tr><th>What to look for</th><th>Yes: the words or time</th><th>No</th></tr><tr><td>A question or a detail at the start</td><td></td><td></td></tr><tr><td>Two sentences about one detail</td><td></td><td></td></tr><tr><td>A signal word where the idea turns</td><td></td><td></td></tr><tr><td>A landing sentence that finishes a thought</td><td></td><td></td></tr></table>'
+ +box('What this table is','It lists words that you can find on your recording. It does not rate your accent, speed, pitch, or fluency. A No is not a failure. It shows one thing to try next.',colors[3])
+ +'<h3>One thing I will try next:</h3>'+lines(3),colors[3])
+
+# 17. Moved from the old method page: the research-after-speaking rules, as yes/no checks.
+page('BEFORE YOU PUBLISH','Before you publish','You never have to publish. If you want to, answer these questions about one recording.',
+ '<div class="lesson" style="border-color:'+colors[4]+'"><h3>Publish checklist</h3>'
+ +''.join(_yn(q) for q in ['Did I say my own ideas first, before I looked anything up?','Is every fact from outside my own life checked in a reliable source? A reliable source is a book or website by experts, or the original document.','Did I fix or remove every fact that I could not check?','Did I say “I think” or “maybe” where I was not sure?','Do I want to publish this recording?'])
+ +'</div>'+note(),colors[4])
+
+# 18. Sources.
+page('SOURCES & RECOMMENDED LINKS','Follow the ideas further','These sources shaped the design. They do not prove that this exact course works.',
+ box('Pattern language','Alexander, Ishikawa, Silverstein et al., <i>A Pattern Language</i> (1977), is about building and town design. It describes patterns, which are small answers to common problems. The six moves in this workbook use that idea. The moves are our own, not Alexander’s patterns. Helpful analysis: <a href="https://doi.org/10.1186/s40410-017-0073-1">doi.org/10.1186/s40410-017-0073-1</a>.')
+ +box('Learning & feedback','Agarwal, Nunes & Blunt (2021) reviewed studies of retrieval practice in classrooms: <a href="https://doi.org/10.1007/s10648-021-09595-9">doi.org/10.1007/s10648-021-09595-9</a>. Retrieval practice means trying to remember something instead of reading it again. Practice and feedback shaped the Try it, Listen back, and Retry steps. Recall studies do not show that this speaking course works.',colors[2])
+ +box('Practical podcast outlines','Substack: <a href="https://substack.com/how-to-start-a-podcast/podcast-script">podcast script templates</a>. PodRewind: <a href="https://podrewind.com/blog/solo-podcast-script-templates">solo podcast templates</a>. Both give advice from practice. They do not show that a script or outline is always better.',colors[1])
+ +box('Earlier workbook source','Ernest Adams, <i>Fundamentals of Game Design</i>, 3rd ed., chapter 16: tutorial-level design. The earlier workbook also cited Regina Larko’s <a href="https://www.hashtagimpact.com/wp-content/uploads/2019/10/Template-Solo-Podcast-Outline-and-Script-.pdf">solo outline template</a>. These are design examples, not podcast-learning trials.',colors[3]),colors[1])
+css='''@page{size:letter;margin:.48in .55in}*{box-sizing:border-box}body{font-family:Geist,sans-serif;color:#19283a;font-size:16px;line-height:1.36;margin:0}section{break-after:page}section:last-child{break-after:auto}.bar{height:5px;margin-bottom:10px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.5px}h1{font-size:28px;line-height:1.12;margin:5px 0 5px}h3{font-size:15px;line-height:1.2;margin:0 0 5px}.sub{color:#44566a;margin-bottom:12px}.box{border:2px solid;border-radius:15px;padding:10px 12px;margin:8px 0;background:white}p{margin:0}.row{display:flex;gap:10px}.row>.box{flex:1}.lines div{height:29px;border-bottom:1px solid #91a0aa}.folio{font-size:11px;color:#536477;margin-top:12px}table{width:100%;border-collapse:collapse;margin:15px 0;font-size:14px}td,th{border:1px solid #879aa4;padding:7px;vertical-align:top;text-align:left}th{background:#eef7f5}a{color:#155d83}.lesson{border:2px solid;border-radius:15px;padding:10px 12px;margin:8px 0;background:white;break-inside:avoid;page-break-inside:avoid}.lh{font-size:12px;font-weight:700;letter-spacing:.5px;color:#44566a;margin:9px 0 3px}.eg{border-left:3px solid #c3d0d8;padding-left:9px}.ck{display:flex;gap:7px;margin:3px 0}.cb{flex:none;width:12px;height:12px;border:1.5px solid #19283a;border-radius:3px;background:white;margin-top:3px}.yn{display:flex;gap:10px;margin:3px 0}.yn>.q{flex:1}.yn>.ck{flex:none;margin:0}.note{border:2px dashed #879aa4;border-radius:15px;padding:8px 12px;margin:8px 0;background:#f1f6f5;font-size:14px;break-inside:avoid;page-break-inside:avoid}.wd{border-bottom:1px solid #c3d0d8;padding:5px 0}'''
 html='<!doctype html><html><head><meta charset="utf-8"><title>Panda’s Guided Podcast Course</title><style>'+css+'</style></head><body>'+''.join(pages)+'</body></html>'
 (P/'workbook.html').write_text(html,encoding='utf-8')
 print('Wrote',len(pages),'source pages')

@@ -12,6 +12,7 @@ from pathlib import Path
 
 EXPECTED_PAGES = 18
 MIN_CHARS_PER_PAGE = 150
+EXERCISES = 11  # five topics x exercises A and B, plus the final recording
 
 # The five topics, in course order. Typographic quotes are normalised before matching.
 TOPICS = [
@@ -102,9 +103,16 @@ def main(pdf):
     first = [full.find(t) for t in TOPICS]
     check(first == sorted(first) and -1 not in first, "topic first-occurrence offsets ascend", str(first))
 
-    # Five exercise pairs (A and B per topic).
-    check(len(re.findall(r"TRY . exercise A", full)) == 5, "five 'exercise A' prompts")
-    check(len(re.findall(r"TRY . exercise B", full)) == 5, "five 'exercise B' prompts")
+    # Ten topic exercises (A and B per topic) plus the final recording: each is a full five-part block.
+    for part in ("GOAL", "EXAMPLE", "TRY IT", "LISTEN BACK", "RETRY"):
+        n = len(re.findall(rf"\b{part}\b", full))
+        check(n == EXERCISES, f"{EXERCISES} '{part}' sections", f"got {n}")
+    n = len(re.findall(r"Did the words sound like me\?", full))
+    check(n == EXERCISES, f"{EXERCISES} 'Did the words sound like me?' questions", f"got {n}")
+    for n, topic in enumerate(TOPICS, 1):
+        a = [i for i, p in enumerate(page_texts) if f"MODULE {n:02} / LESSON" in p and "EXERCISE A" in p]
+        b = [i for i, p in enumerate(page_texts) if f"MODULE {n:02} / EXERCISE B" in p]
+        check(len(a) == 1 and len(b) == 1, f"module {n} has exercise A and exercise B pages", f"a={a} b={b}")
 
     check(SPEAK_FIRST in full, "speak-first, research-afterward preference present")
     # Speaking happens before research in the method: preference stated on the method page.

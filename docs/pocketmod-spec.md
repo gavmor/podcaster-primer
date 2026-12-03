@@ -91,3 +91,37 @@ an edge, and if any page's folio is missing (the folio is last in each page's
 flex column, so overflow would clip it away). Measured slack below the last
 line of each page, at the time of writing: page 1 0.21in, page 2 0.22in,
 pages 3, 4 and 7 0.18in, page 5 0.36in, page 6 0.20in, page 8 0.38in.
+
+## Per-lesson pocketmods (option b, built as well as option a)
+
+Both options ship. Besides the combined card above, `src/build_html.py` writes
+`build/pocketmod-lesson-1.html` to `-5.html`: one self-contained eight-page card
+per lesson. Every lesson fits eight pages; nothing in the lessons was cut.
+
+| Page | Content |
+| --- | --- |
+| 1 | Cover (the topic), what you will do, seven how-to-use steps, practice-not-a-script note. Uses no glossary word. |
+| 2 | The words this lesson uses (7 or 8, defined before use), then the lesson's two moves with one example each |
+| 3 | Exercise A: Goal, Example, Try it (the workbook's text, word for word) |
+| 4 | Exercise A: Listen back, Retry, rules for Listen back |
+| 5 | Exercise B: Goal, Example, Try it |
+| 6 | Exercise B: Listen back, Retry |
+| 7 | Before you publish (5 yes/no checks), "speak first; research afterward" |
+| 8 | Ruled notes: "Notes or a phrase I want to keep", "One thing I will try next" |
+
+Shortened from the workbook: the glossary's examples (kept only for Detail and
+for the moves, and for the moves cut to one short example), the six-moves page
+(only the lesson's two moves are defined), the workbook's explanatory paragraph
+on the publish page. Left out: the method page, final recording, assessment
+table, sources (all remain in the 18-page workbook).
+
+Words defined per lesson: L1 Recording, Listener, Thought, Detail, Move, Thread,
+Opening, Retry. L2 Recording, Listener, Thought, Move, Signal word, Turn, Retry.
+L3 Recording, Listener, Thought, Detail, Move, Thread, Retry. L4 Recording,
+Listener, Thought, Detail, Move, Signal word, Turn, Retry. L5 Recording,
+Listener, Thought, Move, Signal word, Landing, Open question, Retry.
+`tools/check_pocketmod_lessons.py` fails if a lesson uses a glossary word that
+its page 2 does not define, or uses one on page 1.
+
+Same type sizes and checkbox size as the combined card (7.05pt body, 6.6pt
+labels, 0.146in boxes); page 2 of lessons 4 and 5 is the tightest page.

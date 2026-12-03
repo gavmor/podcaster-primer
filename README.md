@@ -6,7 +6,7 @@ Every push to `main` builds the PDF with [Takumi](https://github.com/kane50613/t
 
 ## Source of truth
 
-- `src/build_html.py` is the only source of the workbook's content and styling. It writes `build/workbook.html` (the full 18-page workbook) and `build/pocketmod.html` (a condensed 8-page pocket card, 2.75in x 4.25in per page, one `<div class="page">` per logical page in reading order 1-8).
+- `src/build_html.py` is the only source of the workbook's content and styling. It writes `build/workbook.html` (the full 18-page workbook), `build/pocketmod.html` (a condensed 8-page pocket card, 2.75in x 4.25in per page, one `<div class="page">` per logical page in reading order 1-8) and `build/pocketmod-lesson-1.html` to `-5.html` (one 8-page card per lesson, same page size).
 - `build/` is generated and git-ignored. Do not commit HTML or PDFs.
 - `reference/visual-reference-v2.pdf` is a frozen snapshot of the approved layout, kept for human comparison only. Nothing builds it and nothing reads it. At the time of the import, all 18 pages of the build matched it pixel-for-pixel at 50 dpi.
 
@@ -20,22 +20,33 @@ npm run build     # writes build/podcaster-primer.pdf (18 pages) and build/podca
 npm run check     # every check below
 ```
 
-`npm run build` is `html` (both HTML files), `pdf` (the workbook), then `pdf:pocketmod` (render the 8 pocket pages at 2.75in x 4.25in to `build/pocketmod-pages.pdf`, then impose them onto one letter-landscape sheet). The build is byte-deterministic: two builds with the same inputs gave the same SHA-256. Takumi renders with its built-in Geist font, so no system fonts are involved.
+`npm run build` is `html` (all HTML files), `pdf` (the workbook), `pdf:pocketmod` (render the 8 pocket pages at 2.75in x 4.25in to `build/pocketmod-pages.pdf`, then impose them onto one letter-landscape sheet), then `pdf:lessons` (`tools/build_lesson_pocketmods.py`: the same render-and-impose for each of the five lessons, writing `build/podcaster-primer-pocketmod-lesson-<n>-<slug>.pdf`). The build is byte-deterministic: two builds with the same inputs gave the same SHA-256. Takumi renders with its built-in Geist font, so no system fonts are involved.
 
-## Print and fold the pocket card
+`npm run check:lessons` (part of `npm run check`) runs `tools/check_pocketmod_lessons.py` on the five lesson sources (8 pages at 198 x 306 pt; each page's own folio; Goal > Example > Try it on pages 3 and 5, Listen back > Retry on pages 4 and 6; the Listen-back rules and publish checklist present; every glossary word a lesson uses is defined on its page 2 and not used on page 1; ink inside every edge), then the legibility, sheet and pixel-orientation checks on each imposed sheet.
 
-Two PDFs come out of every build (and every release):
+## Print and fold the pocketmods
 
-- `podcaster-primer-<sha12>.pdf` is the **full, detailed 18-page workbook**: all exercises, the method, the assessment and the sources. Print or read this one for the whole course.
-- `podcaster-primer-pocketmod-<sha12>.pdf` is the **condensed pocket card**: one letter sheet that folds into an 8-page booklet. It drops the second exercise of each topic, the assessment and the sources; the workbook keeps them.
+Seven PDFs come out of every build (and every release). The full workbook is the detailed version; the other six are pocketmods, which are one sheet each.
 
-Print the pocket card with these settings:
+| File (release names end in `-<sha12>.pdf`) | What it is |
+| --- | --- |
+| `podcaster-primer-<sha12>.pdf` | The **full, detailed 18-page workbook**: all ten exercises, the method, the assessment, the sources. Print or read this for the whole course. |
+| `podcaster-primer-pocketmod-all-lessons-<sha12>.pdf` | **One pocketmod that condenses all five lessons.** Page 1 how to use it, page 2 the words, pages 3-7 one practice card per lesson, page 8 the Listen-back rules and the publish checklist. Each card merges the lesson's two exercises into one recording, so it is shorter than the lesson in the workbook. |
+| `podcaster-primer-pocketmod-lesson-1-chills-<sha12>.pdf` | **Lesson 1 only** (Why do songs give us chills?), as its own eight-page pocketmod. |
+| `podcaster-primer-pocketmod-lesson-2-rules-<sha12>.pdf` | Lesson 2 only (Does creativity need rules?). |
+| `podcaster-primer-pocketmod-lesson-3-memory-<sha12>.pdf` | Lesson 3 only (Why remember some moments and forget others?). |
+| `podcaster-primer-pocketmod-lesson-4-place-<sha12>.pdf` | Lesson 4 only (Can a place change who we are?). |
+| `podcaster-primer-pocketmod-lesson-5-confidence-<sha12>.pdf` | Lesson 5 only (Is confidence something we have or practice?). |
+
+Each per-lesson pocketmod is self-contained: page 1 how to use it, page 2 the words and the two moves that lesson uses (defined before use), pages 3-4 Exercise A (Goal, Example, Try it | Listen back, Retry, rules for Listen back), pages 5-6 Exercise B (same parts), page 7 the Before-you-publish checklist, page 8 ruled notes. The exercise text is the workbook's own, word for word. The word and move definitions are the workbook's, with some examples shortened or dropped to fit page 2.
+
+Print any pocketmod with these settings:
 
 - Single-sided (not duplex). Everything is on one side of one sheet.
 - Paper: US Letter, orientation Landscape.
 - Scale: 100% / "Actual size". Do **not** choose "Fit to page" or "Shrink to printable area", and set margins to "None" or "Default" with scaling off. Scaling moves the folds; a printer that cannot print to the edge is fine, because the page content sits inside each panel.
 
-Fold and cut:
+Fold and cut (the same for every pocketmod):
 
 1. Put the sheet in front of you in landscape. The top row of panels is upside down. This is correct.
 2. Crease the sheet into eight equal panels: fold it in half top edge to bottom edge and unfold; fold it in half left to right and unfold; then fold each side in half again and unfold.
@@ -43,7 +54,9 @@ Fold and cut:
 4. Fold the sheet in half top edge to bottom edge, so the slit sits on the fold. Hold the two ends and push them together so the slit opens into a diamond.
 5. Keep pushing until the four panels on each side meet, then flatten the pages to one side to form a booklet. The cover ("page 1") is on the front and the pages read 1 to 8 in order, all upright.
 
-If the pages come out out of order or upside down, check that the print was single-sided and not scaled, and that the paper was landscape.
+Page order on the sheet, as printed: top row, left to right, pages 5 4 3 2, each turned upside down; bottom row 6 7 8 1, upright. If the pages come out out of order or upside down, check that the print was single-sided and not scaled, and that the paper was landscape.
+
+Not verified: the fold steps were written from the layout and checked against a simulated fold in software, not folded on paper.
 
 ## What CI checks for the pocket card
 

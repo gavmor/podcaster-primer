@@ -8,9 +8,11 @@
   "scripts": {
     "html": "python3 src/build_html.py",
     "pdf": "takumi pdf build/workbook.html --deny-warnings --outline --title \"Panda’s Guided Podcast Course\" -o build/podcaster-primer.pdf",
-    "build": "npm run html && npm run pdf && npm run pdf:pocketmod",
-    "check": "python3 tools/check_pdf.py build/podcaster-primer.pdf && python3 tools/check_pocketmod_pages.py build/pocketmod-pages.pdf && tools/py.sh tools/check_pocketmod_legibility.py build/pocketmod-pages.pdf && python3 tools/check_pocketmod_sheet.py build/podcaster-primer-pocketmod.pdf build/podcaster-primer.pdf && python3 tools/verify_pocketmod.py build/pocketmod-pages.pdf build/podcaster-primer-pocketmod.pdf",
-    "pdf:pocketmod": "takumi pdf build/pocketmod.html --deny-warnings --title \"Panda’s Podcast Pocket Card\" -o build/pocketmod-pages.pdf && tools/py.sh tools/impose_pocketmod.py build/pocketmod-pages.pdf build/podcaster-primer-pocketmod.pdf"
+    "build": "npm run html && npm run pdf && npm run pdf:pocketmod && npm run pdf:lessons",
+    "check": "python3 tools/check_pdf.py build/podcaster-primer.pdf && python3 tools/check_pocketmod_pages.py build/pocketmod-pages.pdf && tools/py.sh tools/check_pocketmod_legibility.py build/pocketmod-pages.pdf && python3 tools/check_pocketmod_sheet.py build/podcaster-primer-pocketmod.pdf build/podcaster-primer.pdf && python3 tools/verify_pocketmod.py build/pocketmod-pages.pdf build/podcaster-primer-pocketmod.pdf && npm run check:lessons",
+    "pdf:pocketmod": "takumi pdf build/pocketmod.html --deny-warnings --title \"Panda’s Podcast Pocket Card\" -o build/pocketmod-pages.pdf && tools/py.sh tools/impose_pocketmod.py build/pocketmod-pages.pdf build/podcaster-primer-pocketmod.pdf",
+    "pdf:lessons": "tools/py.sh tools/build_lesson_pocketmods.py",
+    "check:lessons": "python3 tools/check_pocketmod_lessons.py 1:build/pocketmod-lesson-1-pages.pdf 2:build/pocketmod-lesson-2-pages.pdf 3:build/pocketmod-lesson-3-pages.pdf 4:build/pocketmod-lesson-4-pages.pdf 5:build/pocketmod-lesson-5-pages.pdf && for n in 1 2 3 4 5; do tools/py.sh tools/check_pocketmod_legibility.py build/pocketmod-lesson-$n-pages.pdf && python3 tools/check_pocketmod_sheet.py build/podcaster-primer-pocketmod-lesson-$n-*.pdf build/podcaster-primer.pdf && python3 tools/verify_pocketmod.py build/pocketmod-lesson-$n-pages.pdf build/podcaster-primer-pocketmod-lesson-$n-*.pdf || exit 1; done"
   },
   "dependencies": {
     "@takumi-rs/cli": "0.3.1"

@@ -37,13 +37,18 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check
-      - name: Name the artifact after the commit
+      - name: Name the artifacts after the commit
         run: |
           short="${GITHUB_SHA::12}"
           mkdir -p dist
           cp build/podcaster-primer.pdf "dist/podcaster-primer-${short}.pdf"
-          cp build/podcaster-primer-pocketmod.pdf "dist/podcaster-primer-pocketmod-${short}.pdf"
-          (cd dist && sha256sum "podcaster-primer-${short}.pdf" "podcaster-primer-pocketmod-${short}.pdf" | tee SHA256SUMS)
+          cp build/podcaster-primer-pocketmod.pdf "dist/podcaster-primer-pocketmod-all-lessons-${short}.pdf"
+          for f in build/podcaster-primer-pocketmod-lesson-*.pdf; do
+            base="$(basename "$f" .pdf)"
+            cp "$f" "dist/${base}-${short}.pdf"
+          done
+          test "$(ls dist/podcaster-primer-pocketmod-lesson-*.pdf | wc -l)" -eq 5
+          (cd dist && sha256sum *.pdf | tee SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: workbook-pdf
@@ -67,19 +72,20 @@ jobs:
         run: |
           short="${GITHUB_SHA::12}"
           tag="build-${short}"
-          pdf="dist/podcaster-primer-${short}.pdf"
-          pocket="dist/podcaster-primer-pocketmod-${short}.pdf"
           (cd dist && sha256sum -c SHA256SUMS)
           notes="Built from ${GITHUB_SERVER_URL}/${REPO}/commit/${GITHUB_SHA}
           Workflow run: ${GITHUB_SERVER_URL}/${REPO}/actions/runs/${GITHUB_RUN_ID}
           - podcaster-primer-${short}.pdf: the full 18-page workbook (the detailed version).
-          - podcaster-primer-pocketmod-${short}.pdf: one-sheet pocket card. Print single-sided, US letter landscape, 100% / Actual size; folding steps are in the README.
+          - podcaster-primer-pocketmod-all-lessons-${short}.pdf: ONE pocketmod sheet that condenses all five lessons (one card per lesson, plus how to use it and the words).
+          - podcaster-primer-pocketmod-lesson-1-chills / 2-rules / 3-memory / 4-place / 5-confidence-${short}.pdf: five pocketmod sheets, one per lesson. Each is self-contained: its words, Exercise A and B in full, Listen back, Retry, publish checklist, notes.
+          Print every pocketmod single-sided, US letter landscape, 100% / Actual size; folding steps are in the README.
           SHA-256 sums: SHA256SUMS"
+          assets=(dist/*.pdf dist/SHA256SUMS)
           if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
             # Re-run of the same commit: replace the assets, keep the release.
-            gh release upload "$tag" "$pdf" "$pocket" dist/SHA256SUMS --clobber --repo "$REPO"
+            gh release upload "$tag" "${assets[@]}" --clobber --repo "$REPO"
           else
-            gh release create "$tag" "$pdf" "$pocket" dist/SHA256SUMS \
+            gh release create "$tag" "${assets[@]}" \
               --repo "$REPO" --target "$GITHUB_SHA" \
               --title "Workbook ${short}" --notes "$notes" --latest
           fi

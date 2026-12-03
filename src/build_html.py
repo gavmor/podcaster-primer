@@ -386,3 +386,112 @@ h1{font-size:13px;line-height:1.14;margin:2px 0 3px}p{margin:0}
 pm_html='<!doctype html><html><head><meta charset="utf-8"><title>Panda’s Podcast Pocket Card</title><style>'+pm_css+'</style></head><body>'+''.join(pm_pages)+'</body></html>'
 (P/'pocketmod.html').write_text(pm_html,encoding='utf-8')
 print('Wrote',len(pm_pages),'pocket-card pages')
+
+# ===========================================================================
+# PER-LESSON POCKETMODS
+# ---------------------------------------------------------------------------
+# Five more independent outputs: build/pocketmod-lesson-1.html ... -5.html. Each is
+# one eight-page card for ONE topic, using the workbook's own exercise A and exercise B
+# copy for that topic, word for word (the combined card above merges them and shortens
+# them). Each lesson card is self-contained: it defines the words that lesson uses, and
+# it carries the rules for Listen back and the Before-you-publish checklist.
+#
+# Page map, the same for every lesson:
+#   1 cover and how to use      5 exercise B: Goal, Example, Try it
+#   2 words and moves           6 exercise B: Listen back, Retry
+#   3 exercise A: Goal, Example, Try it   7 Before you publish
+#   4 exercise A: Listen back, Retry, the rules  8 notes
+# Nothing above this section reads anything below it.
+# ===========================================================================
+LESSON_SLUGS=['chills','rules','memory','place','confidence']
+# Words each lesson uses, in definition order. Each meaning uses only words defined above it.
+# 'Move' needs 'Thought', so every lesson defines both.
+LM_WORDS={
+ 'Recording':'is the sound file you make with your phone.',
+ 'Listener':'is a person who hears your recording. It can be you, later.',
+ 'Thought':'is one idea that you say from start to end.',
+ 'Detail':'is one small, exact thing: a sound, a place, or an action.',
+ 'Move':'is one small thing you do with your voice to help the listener follow your thought.',
+ 'Thread':'is one detail or question that you choose to follow.',
+ 'Opening':'is your first sentence or two.',
+ 'Signal word':'is a word such as “but”, “then again”, or “on the other hand”. You say it when your idea changes direction.',
+ 'Turn':'is the place where your idea changes direction. You mark it with a signal word.',
+ 'Landing':'is the sentence where you finish a thought. It often starts with “I think…”.',
+ 'Open question':'is a real question that you cannot answer yet.',
+ 'Retry':'means to record again with one change.'}
+LM_MOVES={
+ 'MOMENT':'means you describe one small scene that a listener can picture. <i>Example:</i> “The music stopped, and the room went still.”',
+ 'FIND A THREAD':'means you choose one detail or question to follow. <i>Example:</i> “The part I want to follow is the sudden silence.”',
+ 'STAY WITH IT':'means you say two or more sentences about the same detail before you move on. <i>Example:</i> “That silence reminds me of waiting.”',
+ 'NAME THE TURN':'means you say a signal word when your idea changes direction. <i>Example:</i> “Then again, maybe it was the memory.”',
+ 'FIND A LANDING':'means you finish a thought with a sentence such as “For now, I think…”. <i>Example:</i> “For now, I think the waiting matters to me.”',
+ 'OPEN DOOR':'means you end with a real question that you cannot answer yet. <i>Example:</i> “What is it about that moment that makes me stop and listen?”'}
+LM_TERMS=[
+ ['Recording','Listener','Thought','Detail','Move','Thread','Opening','Retry'],
+ ['Recording','Listener','Thought','Move','Signal word','Turn','Retry'],
+ ['Recording','Listener','Thought','Detail','Move','Thread','Retry'],
+ ['Recording','Listener','Thought','Detail','Move','Signal word','Turn','Retry'],
+ ['Recording','Listener','Thought','Move','Signal word','Landing','Open question','Retry']]
+LM_RULES=['Play the recording before you answer. If you do not play it, leave the boxes empty.',
+ 'Listen for words and ideas only. Do not judge your accent, speed, or pitch.',
+ 'A No answer is not a failure. It shows one thing to try next.']
+LM_PUBLISH=['Did I say my own ideas first, before I looked anything up?',
+ 'Is every fact from outside my own life checked in a reliable source? A reliable source is a book or website by experts, or the original document.',
+ 'Did I fix or remove every fact that I could not check?',
+ 'Did I say “I think” or “maybe” where I was not sure?',
+ 'Do I want to publish this recording?']
+def lm_build(i):
+ topic,moves,exs=modules[i]
+ n=i+1
+ c=colors[i]
+ mv=[m.strip() for m in moves.split(' and ')]
+ lp=[]
+ def lpage(kicker,title,body,col=c):
+  k=len(lp)+1
+  lp.append(f'<div class="page"><div class="bar" style="background:{col}"></div><div class="eyebrow">{kicker}</div><h1>{title}</h1>{body}'
+   f'<div class="folio">PANDA · LESSON {n} · PAGE {k} OF 8</div></div>')
+ # 1. Cover and how to use. Uses no workbook term: the words come on page 2.
+ lpage(f'LESSON {n} OF 5 · POCKET CARD',topic,
+  '<p>You talk about this idea for a few minutes. You record yourself with your phone. You play it back and answer yes or no questions. Then you try again. This is practice. It is not a test.</p>'
+  +'<div class="lh">HOW TO USE THIS CARD</div>'
+  +pm_steps(['Read page 2 first. It explains the words.',
+   'Do Exercise A on pages 3 and 4.',
+   'Do Exercise B on pages 5 and 6.',
+   'Record yourself on your phone. Tick each step when you finish it.',
+   'Play it back. Answer the Listen back questions.',
+   'Try again on any day. You can use this card many times.',
+   'Page 7 is for when you want to publish. Page 8 is for notes.'])
+  +'<div class="note">These lists are for practice, not a script to read while you record. You can pause, use notes, or stop and come back another day.</div>')
+ # 2. Words this lesson uses, then the two moves it practises.
+ lpage('START HERE','Words in this lesson',
+  '<div class="wlist">'+pm_words([(t,LM_WORDS[t]) for t in LM_TERMS[i]])+'</div>'
+  +'<div class="lh">THE TWO MOVES IN THIS LESSON</div><div class="wlist">'+pm_words([(m,LM_MOVES[m]) for m in mv])+'</div>',colors[2])
+ # 3-6. Exercise A and B, each over two pages: Goal/Example/Try it, then Listen back/Retry.
+ for j,e in enumerate(exs):
+  ec=colors[(i+j)%6]
+  letter='AB'[j]
+  name=e['title'].split(' / ',1)[1]
+  lpage(f'LESSON {n} · EXERCISE {letter} · PART 1 OF 2',name,
+   ''.join(f'<div class="lh">{label}</div>'+html for label,html in (
+    ('GOAL',f'<p>{e["goal"]}</p>'),
+    ('EXAMPLE','<div class="eg">'+''.join(f'<div><b>{lab}:</b> {txt}</div>' for lab,txt in e['example'])+'</div>'),
+    ('TRY IT · RECORD YOURSELF',''.join(_ck(s,f'<b>{k}.</b> ') for k,s in enumerate(e['steps'],1))))),ec)
+  rules=('<div class="lh">RULES FOR LISTEN BACK</div>'+pm_steps(LM_RULES)) if j==0 else '<div class="note">Play the recording before you answer. A No answer is not a failure. It shows one thing to try next.</div>'
+  lpage(f'LESSON {n} · EXERCISE {letter} · PART 2 OF 2',f'Check it: {name}',
+   ''.join(f'<div class="lh">{label}</div>'+html for label,html in (
+    ('LISTEN BACK · PLAY IT FIRST',''.join(_yn(q) for q in e['listen'])),
+    ('RETRY',f'<p>{e["retry"]}</p>')))+rules,ec)
+ # 7. The publish checklist.
+ lpage('BEFORE YOU PUBLISH','Before you publish',
+  '<p>You never have to publish. If you want to, answer these questions about one recording.</p>'
+  +''.join(_yn(q) for q in LM_PUBLISH)
+  +'<div class="note">Speak first; research afterward. Say your own ideas before you look anything up.</div>',colors[4])
+ # 8. Notes.
+ lpage('NOTES','Notes',
+  '<div class="lh">NOTES OR A PHRASE I WANT TO KEEP</div>'+lines(6)
+  +'<div class="lh">ONE THING I WILL TRY NEXT</div>'+lines(4),colors[3])
+ css=pm_css+'.lines div{height:21px;border-bottom:1px solid #91a0aa}'
+ html=f'<!doctype html><html><head><meta charset="utf-8"><title>Panda’s Podcast Pocket Card: Lesson {n}</title><style>'+css+'</style></head><body>'+''.join(lp)+'</body></html>'
+ (P/f'pocketmod-lesson-{n}.html').write_text(html,encoding='utf-8')
+ return len(lp)
+for _i in range(5): print('Wrote',lm_build(_i),'pages for lesson',_i+1)

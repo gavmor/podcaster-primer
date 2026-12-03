@@ -6,7 +6,7 @@ Every push to `main` builds the PDF with [Takumi](https://github.com/kane50613/t
 
 ## Source of truth
 
-- `src/build_html.py` is the only source of the workbook's content and styling. It writes `build/workbook.html`.
+- `src/build_html.py` is the only source of the workbook's content and styling. It writes `build/workbook.html` (the full 18-page workbook) and `build/pocketmod.html` (a condensed 8-page pocket card, 2.75in x 4.25in per page, one `<div class="page">` per logical page in reading order 1-8).
 - `build/` is generated and git-ignored. Do not commit HTML or PDFs.
 - `reference/visual-reference-v2.pdf` is a frozen snapshot of the approved layout, kept for human comparison only. Nothing builds it and nothing reads it. At the time of the import, all 18 pages of the build matched it pixel-for-pixel at 50 dpi.
 
@@ -33,6 +33,18 @@ The build is byte-deterministic: two builds with the same inputs gave the same S
 - no unexpected poppler warnings
 
 If you change the page count or a topic title on purpose, update the constants at the top of `tools/check_pdf.py`.
+
+## Checking the pocket card's pages (`tools/check_pocketmod_pages.py`)
+
+`tools/check_pocketmod_pages.py` checks the eight logical pocket-card pages *before* imposition. Render them first, then check:
+
+```
+npx takumi pdf build/pocketmod.html --deny-warnings \
+  --title "Panda's Podcast Pocket Card" -o build/pocketmod-pages.pdf
+python3 tools/check_pocketmod_pages.py build/pocketmod-pages.pdf
+```
+
+It verifies eight pages at 198 x 306 pt, reading order 1-8 (each page names its own number in its folio), the five topics on pages 3-7 with Goal / Example / Try it / Listen back / Retry in order, the words defined on page 2, and -- by decoding the rendered PNGs -- that ink on every page stays at least 0.07in inside each edge, so nothing is cut off.
 
 ## Releases
 

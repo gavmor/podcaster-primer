@@ -193,3 +193,196 @@ css='''@page{size:letter;margin:.48in .55in}*{box-sizing:border-box}body{font-fa
 html='<!doctype html><html><head><meta charset="utf-8"><title>Panda’s Guided Podcast Course</title><style>'+css+'</style></head><body>'+''.join(pages)+'</body></html>'
 (P/'workbook.html').write_text(html,encoding='utf-8')
 print('Wrote',len(pages),'source pages')
+
+# ===========================================================================
+# POCKET CARD
+# ---------------------------------------------------------------------------
+# A second, independent output: build/pocketmod.html, a condensed eight-page
+# card derived from the workbook above. Nothing above this line reads anything
+# below it, so the 18-page workbook is unaffected.
+#
+# Each logical page is one <div class="page"> of exactly 2.75in x 4.25in, and
+# they are emitted in reading order 1-8. Imposing those eight pages onto one
+# folded letter sheet happens later, outside this file.
+#
+# Why one eight-page card and not several: the eight pages hold the five
+# practice cards plus the three pages they need to be usable on their own
+# (how to use it, the words, the two checklists). A second card would split
+# the five topics across two sheets, so the reader would have to carry both
+# to practise, and each sheet would repeat the words page. See the task
+# record for the full list of what the workbook has and this card does not.
+# ===========================================================================
+pm_pages=[]
+PM_SOUNDS='Did the words sound like me?'
+def pm_page(kicker,title,body,c='#087d79'):
+ """One pocket-card page, appended in reading order. Folio names its own number."""
+ n=len(pm_pages)+1
+ pm_pages.append(f'<div class="page"><div class="bar" style="background:{c}"></div><div class="eyebrow">{kicker}</div><h1>{title}</h1>{body}'
+  f'<div class="folio">PANDA · SPEAKING PRACTICE · PAGE {n} OF 8</div></div>')
+def pm_steps(items):
+ """Numbered plain steps with a hanging indent; no checkbox (these are instructions, not practice)."""
+ return ''.join(f'<div class="st"><b>{i}.</b> {s}</div>' for i,s in enumerate(items,1))
+def pm_words(items):
+ """Glossary rows: (word, one plain meaning). Each meaning uses only words defined above it."""
+ return ''.join(f'<div class="wd"><b>{t}</b> {d}</div>' for t,d in items)
+def pm_card(topic,title,moves,goal,example,steps,listen,retry,c):
+ """One practice card: the same five parts, in the same order, as lesson() in the workbook.
+
+ moves names the workbook moves this card practises; it rides on the GOAL label so the
+ card title can stay short, plain English.
+ """
+ body=''.join(f'<div class="lh">{label}</div>'+html for label,html in (
+  (f'GOAL · {moves}',f'<p>{goal}</p>'),
+  ('EXAMPLE','<div class="eg">'+''.join(f'<div><b>{lab}:</b> {txt}</div>' for lab,txt in example)+'</div>'),
+  ('TRY IT · RECORD YOURSELF',''.join(_ck(s,f'<b>{i}.</b> ') for i,s in enumerate(steps,1))),
+  ('LISTEN BACK · PLAY IT FIRST',''.join(_yn(q) for q in listen)),
+  ('RETRY',f'<p>{retry}</p>')))
+ pm_page(topic,title,body,c)
+
+# Page 1. Cover and how to use. Uses no workbook term: the words come on page 2.
+pm_page('A POCKET CARD','Speaking practice for your podcast',
+ '<p>You talk about one idea for a few minutes. You record yourself. You play the recording and answer yes or no. Then you try again. This is practice. It is not a test.</p>'
+ +'<div class="lh">HOW TO USE THIS CARD</div>'
+ +pm_steps(['Read page 2 first. It explains the words.',
+  'Choose any card from pages 3 to 7.',
+  'Read Goal and Example.',
+  'Do the steps in Try it. Record yourself on your phone.',
+  'Play it back. Answer the Listen back questions.',
+  'Do the Retry. Use the same card again any day.'])
+ +'<div class="note">These lists are for practice, not a script to read while you record. You can pause, use notes, or stop and come back another day.</div>'
+ +'<div class="lh">WHAT IS ON EACH CARD</div>'
+ +''.join(f'<div class="toc">{t}</div>' for t in [
+  'Page 3 · Why do songs give us chills?',
+  'Page 4 · Does creativity need rules?',
+  'Page 5 · Why remember some moments?',
+  'Page 6 · Can a place change who we are?',
+  'Page 7 · Is confidence a thing we practise?',
+  'Page 8 · Two checklists']))
+
+# Page 2. Words, in the order each is needed. Every meaning uses only words defined above it.
+pm_page('START HERE','Words used on this card',
+ '<p>Read this page before the practice cards.</p><div class="wlist">'+pm_words([
+ ('Recording','is the sound file you make with your phone.'),
+ ('Listener','is a person who hears your recording. It can be you, later.'),
+ ('Detail','is one small, exact thing: a sound, a place, or an action. Example: “The singer’s voice gets very soft.”'),
+ ('Thought','is one idea that you say from start to end.'),
+ ('Landing','is the sentence where you finish a thought. It often starts with “I think…”.'),
+ ('Signal word','is a word such as “but”, “then again”, or “so maybe”. You say it when your idea changes direction.'),
+ ('Turn','is the place where your idea changes direction. You mark it with a signal word.'),
+ ('Open question','is a real question that you cannot answer yet. Example: “What else matters?”'),
+ ('Retry','means to record again with one change.'),
+ ])+'</div>'
+ +'<div class="note">The words in capital letters, such as OPEN DOOR, are the names of the moves in the full workbook. You do not need them to use this card.</div>',colors[2])
+
+# Pages 3-7. One practice card per topic: the workbook's five topics and move names, condensed.
+pm_card('TOPIC 1 · Why do songs give us chills?','Open with a question','OPEN DOOR · FIND A THREAD',
+ 'Start with a real question. Then add one detail.',
+ [('Question','“Why does the quiet part give chills?”'),
+  ('Detail','“The singer’s voice gets very soft.”'),
+  ('More','“It reminds me of waiting for a friend.”')],
+ ['Choose one song, real or imagined.',
+  'Start recording.',
+  'Ask one question about the song.',
+  'Start it with “Why”, “How”, or “What”.',
+  'Say one detail that you hear.',
+  'Say “It reminds me of…” and finish it.',
+  'Stop recording.'],
+ ['Can I point to my question?',
+  'Did I stay with one detail?',PM_SOUNDS],
+ 'Record again with a different song. Or send it to a person you trust and ask: “Where is my question?”',colors[0])
+
+pm_card('TOPIC 2 · Does creativity need rules?','Tell one scene, then turn','MOMENT · NAME THE TURN',
+ 'Tell one small scene. Then show where it turns.',
+ [('Scene','“I am at my table with a blue pencil.”'),
+  ('First idea','“The one rule made drawing hard.”'),
+  ('Turn','“But then I noticed more shapes.”')],
+ ['Choose an activity: drawing or cooking.',
+  'Choose one rule, such as “only one colour”.',
+  'Start recording.',
+  'Say where you are and what your hands do.',
+  'Say one thing the rule made hard.',
+  'Say a signal word, then what it made easier.',
+  'Stop recording.'],
+ ['Did I say where I am?',
+  'Can I point to my signal word?',PM_SOUNDS],
+ 'Record again with a different activity and a different rule.',colors[1])
+
+pm_card('TOPIC 3 · Why remember some moments?','Stay with one detail','FIND A THREAD · STAY WITH IT',
+ 'Pick one detail. Say two or more sentences on it.',
+ [('Detail','“The rain on the window.”'),
+  ('Then','“It reminds me of waiting for someone.”'),
+  ('Then','“Maybe I was waiting for good news.”')],
+ ['Choose a safe memory, real or imagined.',
+  'Start recording.',
+  'Say “I remember…” and name one detail.',
+  'Say “It reminds me of…” and finish it.',
+  'Say “Maybe…” and guess why you remember it.',
+  'Stop recording.'],
+ ['Did I stay with one detail?',
+  'Can I point to my “maybe” guess?',PM_SOUNDS],
+ 'Record again with a different memory and a different detail.',colors[2])
+
+pm_card('TOPIC 4 · Can a place change who we are?','A place, and a second reason','NAME THE TURN · STAY WITH IT',
+ 'Say how a place changes you. Then add a reason.',
+ [('Place','“The library. It smells like paper.”'),
+  ('Feeling','“There I feel calm, and a bit braver.”'),
+  ('Turn','“But I was also meeting new people.”')],
+ ['Choose a place, real or imagined.',
+  'Start recording.',
+  'Name the place and one thing you notice.',
+  'Say “When I am there, I feel…”.',
+  'Say a signal word, then one other reason.',
+  'Say “So maybe…” and finish it.',
+  'Stop recording.'],
+ ['Can I point to one detail?',
+  'Did a new reason follow my signal word?',PM_SOUNDS],
+ 'Record again with a different place and reason.',colors[3])
+
+pm_card('TOPIC 5 · Is confidence a thing we practise?','Land a thought, then open a door','FIND A LANDING · OPEN DOOR',
+ 'Finish one thought. Then ask an open question.',
+ [('Thought','“I felt more able after I tried again.”'),
+  ('Landing','“For now, I think practice helps.”'),
+  ('Question','“I still wonder what else matters.”')],
+ ['Think of a time you tried something again.',
+  'Start recording.',
+  'Say what happened, in one or two sentences.',
+  'Say a landing: “For now, I think…”.',
+  'Say a question you cannot answer yet.',
+  'Start it with “I wonder…”.',
+  'Pause two seconds, then stop recording.'],
+ ['Can I point to my landing?',
+  'Is my question really open?',PM_SOUNDS],
+ 'Record again with a new topic. Try it with no notes if you want. Notes are always fine.',colors[4])
+
+# Page 8. The two checklists that the practice cards assume. No new teaching.
+pm_page('BACK PAGE','Two checklists',
+ '<div class="lh">RULES FOR LISTEN BACK</div>'
+ +pm_steps(['Play the recording before you answer. If you do not play it, leave the boxes empty.',
+  'Listen for words and ideas only. Do not judge your accent, speed, or pitch.',
+  'A No answer is not a failure. It shows one thing to try next.'])
+ +'<div class="lh">BEFORE YOU PUBLISH · YOU NEVER HAVE TO</div>'
+ +''.join(_yn(q) for q in ['Did I say my own ideas first, before I looked anything up?',
+  'Is every fact from outside my own life checked in a reliable source?',
+  'Did I fix or remove every fact I could not check?',
+  'Did I say “I think” or “maybe” where I was not sure?',
+  'Do I want to publish this recording?'])
+ +'<div class="note">Speak first; research afterward. The full workbook has two exercises for each topic, a final recording, and the sources.</div>',colors[4])
+
+# Print styling. Body text is 9.4px = 7.05pt; the smallest text, the labels and the
+# folio, is 8.8px = 6.6pt. Checkboxes are 14px = 0.146in (3.7mm) so a pen fits.
+pm_css='''@page{size:2.75in 4.25in;margin:0}*{box-sizing:border-box}body{font-family:Geist,sans-serif;color:#19283a;font-size:9.4px;line-height:1.3;margin:0}
+.page{width:2.75in;height:4.25in;padding:11px 12px 9px;display:flex;flex-direction:column;overflow:hidden;break-after:page}.page:last-child{break-after:auto}
+.bar{flex:none;height:3px;margin-bottom:4px}.eyebrow{font-size:8.8px;font-weight:700;letter-spacing:.3px;color:#44566a;line-height:1.2}
+h1{font-size:13px;line-height:1.14;margin:2px 0 3px}p{margin:0}
+.lh{font-size:8.8px;font-weight:700;letter-spacing:.3px;color:#44566a;margin:3px 0 1px}
+.eg{border-left:2px solid #c3d0d8;padding-left:6px}
+.st{margin:2.5px 0 2.5px 12px;text-indent:-12px}
+.toc{margin:1.5px 0}
+.wlist{margin-top:3px}.wd{border-bottom:1px solid #d7e0e5;padding:3px 0}
+.ck{display:flex;gap:5px;margin:1.5px 0}.cb{flex:none;width:14px;height:14px;border:1.25px solid #19283a;border-radius:2px;background:white;margin-top:0}
+.yn{display:flex;gap:7px;margin:1.5px 0}.yn>.q{flex:1}.yn>.ck{flex:none;margin:0}
+.note{border:1.5px dashed #879aa4;border-radius:9px;padding:5px 7px;margin:7px 0 0;background:#f1f6f5}
+.folio{flex:none;margin-top:auto;padding-top:5px;font-size:8.8px;letter-spacing:.2px;color:#536477}'''
+pm_html='<!doctype html><html><head><meta charset="utf-8"><title>Panda’s Podcast Pocket Card</title><style>'+pm_css+'</style></head><body>'+''.join(pm_pages)+'</body></html>'
+(P/'pocketmod.html').write_text(pm_html,encoding='utf-8')
+print('Wrote',len(pm_pages),'pocket-card pages')

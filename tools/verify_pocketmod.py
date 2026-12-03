@@ -26,13 +26,16 @@ from pocketmod_layout import COLS, LAYOUTS, ROWS  # noqa: E402
 
 DPI = 96  # 11in -> 1056px, 8.5in -> 816px, 2.75in -> 264px, 4.25in -> 408px
 #: Cells are scored as total absolute difference over total ink, so a blank
-#: margin does not drown out a wrong digit. Measured on the numbered test
-#: sheet: correct cells score 0.000 (upright) to 0.034 (the resampling cost of
-#: a 180-degree turn), cells holding the wrong page score 0.09 and up, and the
-#: wrong rotation scores above 1.1.
-MAX_INK_DIFF = 0.08
+#: margin does not drown out a wrong digit.
+#: Measured on the numbered test sheet: correct cells score 0.000 (upright) to
+#: 0.03 (a 180-degree turn); on the real, text-dense pocket card, correct cells
+#: score 0.000 to 0.28 (blurred, see BLOCK); the wrong rotation scores above 1.1.
+MAX_INK_DIFF = 0.40
 #: The wrong rotation has to score at least this much worse.
 MIN_ROTATION_MARGIN = 0.25
+#: The closest of the other seven pages has to score at least this much worse.
+#: Measured: sparse numbered test sheet >= 0.05, the real pocket card >= 0.20.
+MIN_PAGE_MARGIN = 0.04
 
 
 def read_pgm(path: Path) -> tuple[int, int, bytes]:
@@ -82,6 +85,25 @@ def ink_diff(a: bytes, b: bytes) -> float:
     return diff / ink
 
 
+#: Block size for averaging before comparing. Poppler anti-aliases small text
+#: differently once a panel is turned 180 degrees (a different sub-pixel phase),
+#: so dense real text scores ~0.6 pixel-for-pixel even when the panel is exactly
+#: right. Averaging 6x6 blocks removes that noise and keeps layout differences.
+BLOCK = 6
+
+
+def blur(pixels: bytes, width: int, height: int) -> bytes:
+    out = bytearray()
+    for by in range(0, height - height % BLOCK, BLOCK):
+        for bx in range(0, width - width % BLOCK, BLOCK):
+            total = sum(
+                sum(pixels[y * width + bx : y * width + bx + BLOCK])
+                for y in range(by, by + BLOCK)
+            )
+            out.append(total // (BLOCK * BLOCK))
+    return bytes(out)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="the 8-page source PDF")
@@ -100,33 +122,47 @@ def main(argv=None) -> int:
         if (cell_w * COLS, cell_h * ROWS) != (sheet_w, sheet_h):
             raise SystemExit(f"sheet {sheet_w}x{sheet_h} is not a {COLS}x{ROWS} grid")
 
-        for index, (page_number, rotation) in enumerate(layout):
-            col, row = index % COLS, index // COLS
-            cell = crop(sheet, sheet_w, col * cell_w, row * cell_h, cell_w, cell_h)
-
+        sources = {}
+        for number in range(1, 9):
             src_w, src_h, src = read_pgm(
-                render(args.source, tmpdir / f"p{page_number}", page_number)
+                render(args.source, tmpdir / f"p{number}", number)
             )
             if (src_w, src_h) != (cell_w, cell_h):
                 raise SystemExit(
-                    f"page {page_number} renders {src_w}x{src_h}, "
+                    f"page {number} renders {src_w}x{src_h}, "
                     f"cell is {cell_w}x{cell_h}"
                 )
-            turned = bytes(reversed(src))  # 180 degrees
-            expected, other = (turned, src) if rotation == 180 else (src, turned)
+            sources[number] = src
 
-            hit, miss = ink_diff(cell, expected), ink_diff(cell, other)
+        def turned_to(number: int, rotation: int) -> bytes:
+            src = sources[number]
+            return blur(bytes(reversed(src)) if rotation == 180 else src, cell_w, cell_h)
+
+        for index, (page_number, rotation) in enumerate(layout):
+            col, row = index % COLS, index // COLS
+            cell = blur(
+                crop(sheet, sheet_w, col * cell_w, row * cell_h, cell_w, cell_h),
+                cell_w, cell_h,
+            )
+            hit = ink_diff(cell, turned_to(page_number, rotation))
+            miss = ink_diff(cell, turned_to(page_number, 180 - rotation))
+            rival = min(
+                ink_diff(cell, turned_to(n, rotation)) for n in sources if n != page_number
+            )
             where = f"{'top' if row == 0 else 'bottom'} row, column {col + 1}"
             status = "ok"
             if hit > MAX_INK_DIFF:
                 failures.append(f"{where}: not page {page_number} at {rotation} deg")
+                status = "FAIL"
+            elif rival - hit < MIN_PAGE_MARGIN:
+                failures.append(f"{where}: page {page_number} not clearly better than another page")
                 status = "FAIL"
             elif miss - hit < MIN_ROTATION_MARGIN:
                 failures.append(f"{where}: rotation of page {page_number} undecidable")
                 status = "FAIL"
             print(
                 f"{status:4} {where}: page {page_number} rotated {rotation:3} deg "
-                f"(diff {hit:.3f}, other rotation {miss:.3f})"
+                f"(diff {hit:.3f}, other rotation {miss:.3f}, closest other page {rival:.3f})"
             )
 
     if failures:

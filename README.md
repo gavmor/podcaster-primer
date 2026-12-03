@@ -12,15 +12,44 @@ Every push to `main` builds the PDF with [Takumi](https://github.com/kane50613/t
 
 ## Build locally
 
-Requirements: Node >= 18, Python 3 (standard library only), and `poppler-utils` (`pdfinfo`, `pdftotext`, `pdffonts`, `pdftoppm`) for the checks.
+Requirements: Node >= 18, Python 3, `poppler-utils` (`pdfinfo`, `pdftotext`, `pdffonts`, `pdftoppm`) for the checks, and `pypdf` (pinned in `tools/requirements.txt`) to impose the pocket card. The checks use only the standard library. `tools/py.sh` uses `pypdf` if Python can import it, otherwise runs it through `uv`; with neither, `pip install -r tools/requirements.txt` in a venv.
 
 ```
 npm ci            # installs @takumi-rs/cli exactly as pinned in package-lock.json (0.3.1)
-npm run build     # src/build_html.py -> build/workbook.html -> build/podcaster-primer.pdf
-npm run check     # tools/check_pdf.py build/podcaster-primer.pdf
+npm run build     # writes build/podcaster-primer.pdf (18 pages) and build/podcaster-primer-pocketmod.pdf (1 sheet)
+npm run check     # every check below
 ```
 
-The build is byte-deterministic: two builds with the same inputs gave the same SHA-256. Takumi renders with its built-in Geist font, so no system fonts are involved.
+`npm run build` is `html` (both HTML files), `pdf` (the workbook), then `pdf:pocketmod` (render the 8 pocket pages at 2.75in x 4.25in to `build/pocketmod-pages.pdf`, then impose them onto one letter-landscape sheet). The build is byte-deterministic: two builds with the same inputs gave the same SHA-256. Takumi renders with its built-in Geist font, so no system fonts are involved.
+
+## Print and fold the pocket card
+
+Two PDFs come out of every build (and every release):
+
+- `podcaster-primer-<sha12>.pdf` is the **full, detailed 18-page workbook**: all exercises, the method, the assessment and the sources. Print or read this one for the whole course.
+- `podcaster-primer-pocketmod-<sha12>.pdf` is the **condensed pocket card**: one letter sheet that folds into an 8-page booklet. It drops the second exercise of each topic, the assessment and the sources; the workbook keeps them.
+
+Print the pocket card with these settings:
+
+- Single-sided (not duplex). Everything is on one side of one sheet.
+- Paper: US Letter, orientation Landscape.
+- Scale: 100% / "Actual size". Do **not** choose "Fit to page" or "Shrink to printable area", and set margins to "None" or "Default" with scaling off. Scaling moves the folds; a printer that cannot print to the edge is fine, because the page content sits inside each panel.
+
+Fold and cut:
+
+1. Put the sheet in front of you in landscape. The top row of panels is upside down. This is correct.
+2. Crease the sheet into eight equal panels: fold it in half top edge to bottom edge and unfold; fold it in half left to right and unfold; then fold each side in half again and unfold.
+3. Cut **one slit** along the horizontal centre crease, through the two middle panels only (from the first vertical crease to the third). Leave the outer panels attached.
+4. Fold the sheet in half top edge to bottom edge, so the slit sits on the fold. Hold the two ends and push them together so the slit opens into a diamond.
+5. Keep pushing until the four panels on each side meet, then flatten the pages to one side to form a booklet. The cover ("page 1") is on the front and the pages read 1 to 8 in order, all upright.
+
+If the pages come out out of order or upside down, check that the print was single-sided and not scaled, and that the paper was landscape.
+
+## What CI checks for the pocket card
+
+- `tools/check_pocketmod_pages.py build/pocketmod-pages.pdf` (before imposition): eight pages at 198 x 306 pt, in order, content intact. See the section below.
+- `tools/check_pocketmod_sheet.py build/podcaster-primer-pocketmod.pdf build/podcaster-primer.pdf`: the pocket PDF is exactly 1 page at 792 x 612 pt (letter landscape, 1pt tolerance); the workbook is still 18 pages; each of the eight cells holds the page the layout says (read from the "PAGE n OF 8" folio), and no word extends outside its cell.
+- `tools/verify_pocketmod.py build/pocketmod-pages.pdf build/podcaster-primer-pocketmod.pdf`: pixel comparison of every cell with its source page, including rotation.
 
 ## What CI checks (`tools/check_pdf.py`)
 
@@ -50,7 +79,7 @@ It verifies eight pages at 198 x 306 pt, reading order 1-8 (each page names its 
 
 `.github/workflows/build-release.yml` runs on `push` to `main` only.
 
-- Tag and release: `build-<first 12 chars of the commit SHA>`, created at that exact commit. Asset: `podcaster-primer-<sha12>.pdf`, plus `SHA256SUMS`. The release notes link the commit and the workflow run.
+- Tag and release: `build-<first 12 chars of the commit SHA>`, created at that exact commit. Assets: `podcaster-primer-<sha12>.pdf` (full workbook), `podcaster-primer-pocketmod-<sha12>.pdf` (pocket card), plus `SHA256SUMS` covering both. The release notes link the commit and the workflow run.
 - No release loop: the workflow never pushes commits. Releases and tags are created with the default `GITHUB_TOKEN`, and events caused by that token do not start workflow runs. The trigger is branches only, not tags or releases.
 - Re-running a workflow for a commit replaces that release's assets instead of failing.
 - Least privilege: the build job has read-only permissions; only the release job has `contents: write`. Actions are pinned to commit SHAs.

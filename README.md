@@ -12,7 +12,7 @@ Every push to `main` builds the PDF with [Takumi](https://github.com/kane50613/t
 
 ## Build locally
 
-Requirements: Node >= 18, Python 3, `poppler-utils` (`pdfinfo`, `pdftotext`, `pdffonts`, `pdftoppm`) for the checks, and `pypdf` (pinned in `tools/requirements.txt`) to impose the pocket card. The checks use only the standard library. `tools/py.sh` uses `pypdf` if Python can import it, otherwise runs it through `uv`; with neither, `pip install -r tools/requirements.txt` in a venv.
+Requirements: Node >= 18, Python 3, `poppler-utils` (`pdfinfo`, `pdftotext`, `pdffonts`, `pdftoppm`) for the checks, and `pypdf` (pinned in `tools/requirements.txt`) to impose the pocket card and to check its type size. Every other check uses only the standard library. `tools/py.sh` uses `pypdf` if Python can import it, otherwise runs it through `uv`; with neither, `pip install -r tools/requirements.txt` in a venv.
 
 ```
 npm ci            # installs @takumi-rs/cli exactly as pinned in package-lock.json (0.3.1)
@@ -48,6 +48,7 @@ If the pages come out out of order or upside down, check that the print was sing
 ## What CI checks for the pocket card
 
 - `tools/check_pocketmod_pages.py build/pocketmod-pages.pdf` (before imposition): eight pages at 198 x 306 pt, in order, content intact. See the section below.
+- `tools/check_pocketmod_legibility.py build/pocketmod-pages.pdf` (before imposition): the type is still big enough to read on paper. See the section below.
 - `tools/check_pocketmod_sheet.py build/podcaster-primer-pocketmod.pdf build/podcaster-primer.pdf`: the pocket PDF is exactly 1 page at 792 x 612 pt (letter landscape, 1pt tolerance); the workbook is still 18 pages; each of the eight cells holds the page the layout says (read from the "PAGE n OF 8" folio), and no word extends outside its cell.
 - `tools/verify_pocketmod.py build/pocketmod-pages.pdf build/podcaster-primer-pocketmod.pdf`: pixel comparison of every cell with its source page, including rotation.
 
@@ -74,6 +75,18 @@ python3 tools/check_pocketmod_pages.py build/pocketmod-pages.pdf
 ```
 
 It verifies eight pages at 198 x 306 pt, reading order 1-8 (each page names its own number in its folio), the five topics on pages 3-7 with Goal / Example / Try it / Listen back / Retry in order, the words defined on page 2, and -- by decoding the rendered PNGs -- that ink on every page stays at least 0.07in inside each edge, so nothing is cut off.
+
+## Checking the pocket card is readable (`tools/check_pocketmod_legibility.py`)
+
+Everything above answers "does it fit and is it imposed right". Nothing above answers "can Panda read it". A card whose body type was shrunk to 4pt passes every other check: it fits, it is not clipped, and the cells are in the right places. It is simply unreadable. So the type size is checked on its own:
+
+```
+tools/py.sh tools/check_pocketmod_legibility.py build/pocketmod-pages.pdf
+```
+
+It reads the real text sizes out of the PDF content stream and multiplies them by the imposition scale, so it reports the size that lands on paper rather than the size in the CSS, and fails if anything prints below 6.5pt (`--min-pt` to change it). The card currently sets body text at 7.05pt and its smallest labels and folios at 6.6pt, at an imposition scale of exactly 1.0 -- the 2.75in x 4.25in source pages tile the letter-landscape sheet with no shrinking.
+
+It needs `pypdf`, so run it through `tools/py.sh`. It makes no assumption about how many pages the card has, so it works for a per-lesson card too.
 
 ## Releases
 
